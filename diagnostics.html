@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Portfolio Diagnostics — Vintage, Roll Rates &amp; Recovery Curves</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#EDF0F3; --surface:#FFFFFF; --ink:#16232E; --ink-soft:#4A5A68;
+    --accent:#0E5A4A; --accent-soft:#E3EEEA;
+    --line:#D5DCE2;
+    --s1:#20714F; --s2:#B07514; --s3:#A5342A;
+    --s1-bg:#E4F0E9; --s2-bg:#F6ECD9; --s3-bg:#F6E5E3;
+    --radius:14px;
+    --font-display:"IBM Plex Serif",Georgia,serif;
+    --font-body:"IBM Plex Sans",-apple-system,sans-serif;
+    --font-mono:"IBM Plex Mono","SF Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:16px}
+  body{background:var(--bg);color:var(--ink);font-family:var(--font-body);line-height:1.55}
+  main{max-width:1120px;margin:0 auto;padding:0 16px 64px}
+
+  /* shared nav */
+  .appnav{
+    display:flex;flex-wrap:wrap;gap:6px;padding:14px 0 0;
+  }
+  .appnav a{
+    font-family:var(--font-mono);font-size:13px;letter-spacing:0.04em;
+    padding:9px 14px;border-radius:8px;text-decoration:none;
+    color:var(--ink-soft);border:1px solid transparent;min-height:40px;display:flex;align-items:center;
+  }
+  .appnav a:hover{background:var(--surface)}
+  .appnav a[aria-current="page"]{background:var(--accent);color:#fff}
+  .appnav a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  header.site{padding:18px 0 20px}
+  .brand{font-family:var(--font-display);font-weight:600;font-size:28px;letter-spacing:-0.01em}
+  .brand .amp{color:var(--accent)}
+  .tagline{font-size:15px;color:var(--ink-soft);max-width:64ch;margin-top:4px}
+
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin-bottom:16px}
+  .panel h2{
+    font-family:var(--font-mono);font-size:13px;font-weight:500;letter-spacing:0.09em;
+    text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px;
+  }
+  .panel .lede{font-size:14.5px;color:var(--ink-soft);margin-bottom:18px;max-width:70ch}
+
+  /* segment picker */
+  .picker{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+  .picker button{
+    font-family:var(--font-body);font-size:14.5px;font-weight:500;
+    padding:9px 15px;border-radius:99px;border:1px solid var(--line);
+    background:var(--surface);color:var(--ink-soft);cursor:pointer;min-height:42px;
+  }
+  .picker button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .picker button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  /* KPI strip */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+  .kpi .kl{font-size:13px;color:var(--ink-soft);display:block;line-height:1.5;min-height:42px}
+  .kpi .kv{font-family:var(--font-mono);font-size:24px;font-weight:500;display:block;margin-top:4px}
+  .kpi .kd{font-family:var(--font-mono);font-size:13px}
+  .up{color:var(--s3)} .down{color:var(--s1)} .flat{color:var(--ink-soft)}
+
+  svg{display:block;width:100%;height:auto}
+  .axis{stroke:var(--line);stroke-width:1}
+  .grid{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4}
+  .axl{font-family:var(--font-mono);font-size:11px;fill:#3D4C58}
+  .axt{font-family:var(--font-body);font-size:12px;fill:#3D4C58}
+
+  .vlegend{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:14px;font-size:13.5px;color:var(--ink-soft)}
+  .vlegend span{display:flex;align-items:center;gap:6px}
+  .vlegend i{width:16px;height:3px;border-radius:2px;display:inline-block}
+
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-family:var(--font-mono);font-size:11.5px;letter-spacing:0.05em;text-transform:uppercase;color:var(--ink-soft);font-weight:500}
+  tbody td{font-family:var(--font-mono);font-size:14px}
+  tbody td:first-child{font-family:var(--font-body);font-size:15px;color:var(--ink)}
+  .scroll{overflow-x:auto}
+  .cell{border-radius:5px;padding:5px 9px;display:inline-block;min-width:64px;text-align:right}
+
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:820px){.twocol{grid-template-columns:1fr}}
+
+  .readout{background:#16232E;color:#E8EDF1;border-radius:var(--radius);padding:26px 28px;margin-bottom:16px}
+  .readout h2{
+    font-family:var(--font-mono);font-size:13px;font-weight:500;letter-spacing:0.09em;
+    text-transform:uppercase;color:#A8BAC7;margin-bottom:14px;
+  }
+  .signal{display:flex;gap:14px;padding:14px 0;border-top:1px solid #2E4150}
+  .signal:first-of-type{border-top:none;padding-top:0}
+  .sigdot{width:10px;height:10px;border-radius:99px;flex:none;margin-top:8px}
+  .sig-red{background:#E0685C} .sig-amber{background:#E0A94E} .sig-green{background:#7FD4B4}
+  .signal p{font-size:15.5px;line-height:1.65;max-width:66ch}
+  .signal p strong{color:#7FD4B4;font-weight:600}
+  .signal .sigtitle{font-weight:600;display:block;margin-bottom:3px;color:#fff}
+
+  .method{font-size:13.5px;color:var(--ink-soft);line-height:1.6}
+  .method p + p{margin-top:8px}
+  footer.site{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-soft)}
+</style>
+</head>
+<body>
+<main>
+  <nav class="appnav" aria-label="Modules">
+    <a href="index.html">Deck</a>
+    <a href="simulator.html">Simulator</a>
+    <a href="diagnostics.html" aria-current="page">Diagnostics</a>
+  </nav>
+
+  <header class="site">
+    <h1 class="brand">Portfolio<span class="amp"> /</span> Diagnostics</h1>
+    <p class="tagline">Vintage curves, roll rates, cure and recovery — the metrics that show credit deterioration months before it reaches the provision line. Reporting date June 2026.</p>
+  </header>
+
+  <div class="picker" id="picker" role="group" aria-label="Select portfolio segment"></div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section class="readout" aria-live="polite">
+    <h2>Early warning readout</h2>
+    <div id="signals"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Vintage analysis</h2>
+    <p class="lede">Cumulative 90+ DPD rate by origination cohort, aligned on months on book. Comparing cohorts at the same age separates underwriting quality from the economic cycle — a curve sitting above its predecessors at the same MOB is a policy signal, not a macro one.</p>
+    <div id="vintageChart"></div>
+    <div class="vlegend" id="vintageLegend"></div>
+  </section>
+
+  <div class="twocol">
+    <section class="panel">
+      <h2>Delinquency trend</h2>
+      <p class="lede">30+ and 90+ DPD as a share of outstanding balance, 24 months.</p>
+      <div id="trendChart"></div>
+    </section>
+    <section class="panel">
+      <h2>Recovery curve</h2>
+      <p class="lede">Cumulative recovery on defaulted balances by months since default, nominal versus discounted at EIR.</p>
+      <div id="recoveryChart"></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>Roll-rate matrix</h2>
+    <p class="lede">Monthly migration between delinquency buckets — latest month against the trailing six-month average. This is the empirical backbone behind flow-rate provisioning, and the earliest place a collections problem becomes visible.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">Transition</th><th scope="col">Latest month</th><th scope="col">6-month average</th><th scope="col">Change</th><th scope="col">Read</th></tr></thead>
+        <tbody id="rollRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Cure rates</h2>
+    <p class="lede">Share of accounts entering each bucket that return to current within six months. Cure feeds LGD directly through the probability-of-cure component, and tells collections where a baht of effort buys the most.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">Entry bucket</th><th scope="col">Cure rate</th><th scope="col">Prior year</th><th scope="col">Change</th><th scope="col">Balance entering (THB m)</th></tr></thead>
+        <tbody id="cureRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Methodology &amp; limitations</h2>
+    <div class="method">
+      <p>Vintage curves are constructed on a cohort basis: each origination quarter is tracked from disbursement, so cohorts are only observable up to their current age. The resulting triangle is deliberately ragged rather than extrapolated — projecting immature cohorts to a common horizon is where vintage analysis most often misleads.</p>
+      <p>Roll rates are balance-weighted monthly transitions, not account counts. The two diverge when deterioration concentrates in larger-ticket exposures, and the balance view is what feeds provisioning.</p>
+      <p>Cure is measured on a six-month observation window with no probation requirement, so it will read higher than a definition requiring sustained performance before reclassification. Recovery curves are gross of workout costs; discounting applies the segment's effective interest rate.</p>
+      <p><strong>Limitations:</strong> figures are illustrative and do not represent any institution. Vintage cohorts are quarterly rather than monthly; no seasonal adjustment is applied to roll rates, which understates the reliability of month-on-month comparisons around collection-cycle boundaries.</p>
+    </div>
+  </section>
+
+  <footer class="site">
+    <p>Third module of the IFRS 9 credit risk toolkit. Built from 6 years in credit risk policy and 4 years in credit portfolio management.</p>
+  </footer>
+</main>
+
+<script>
+// ============ portfolio definitions ============
+const SEGMENTS = [
+  {key:"mtg",  name:"Mortgage",   ult:0.021, drift:0.030, tau:11, del30:0.026, del90:0.017,
+   eir:0.062, recUlt:0.72, recTau:30,
+   roll:{c30:0.021, b1:0.215, b2:0.445, b3:0.615}, rollDrift:{c30:0.02, b1:0.03, b2:0.05, b3:0.02},
+   cure:[0.71,0.42,0.21,0.075], bal:[880,315,142,96]},
+  {key:"hp",   name:"Auto HP",    ult:0.034, drift:0.048, tau:9,  del30:0.041, del90:0.026,
+   eir:0.089, recUlt:0.58, recTau:10,
+   roll:{c30:0.038, b1:0.255, b2:0.495, b3:0.665}, rollDrift:{c30:0.03, b1:0.05, b2:0.09, b3:0.03},
+   cure:[0.66,0.37,0.17,0.061], bal:[1064,272,118,79]},
+  {key:"sme",  name:"SME",        ult:0.058, drift:0.062, tau:10, del30:0.062, del90:0.044,
+   eir:0.078, recUlt:0.51, recTau:24,
+   roll:{c30:0.049, b1:0.288, b2:0.522, b3:0.702}, rollDrift:{c30:0.05, b1:0.06, b2:0.11, b3:0.04},
+   cure:[0.61,0.33,0.15,0.048], bal:[931,268,124,87]},
+  {key:"pl",   name:"Personal loan", ult:0.061, drift:0.115, tau:8, del30:0.074, del90:0.048,
+   eir:0.185, recUlt:0.24, recTau:9,
+   roll:{c30:0.068, b1:0.312, b2:0.548, b3:0.735}, rollDrift:{c30:0.04, b1:0.07, b2:0.14, b3:0.05},
+   cure:[0.58,0.31,0.13,0.042], bal:[888,277,133,98]},
+  {key:"card", name:"Credit card",  ult:0.055, drift:0.128, tau:7, del30:0.088, del90:0.045,
+   eir:0.16, recUlt:0.19, recTau:8,
+   roll:{c30:0.082, b1:0.325, b2:0.556, b3:0.748}, rollDrift:{c30:0.03, b1:0.08, b2:0.15, b3:0.06},
+   cure:[0.55,0.29,0.12,0.038], bal:[792,257,120,90]},
+];
+
+// origination cohorts, oldest first; observed MOB shrinks for newer cohorts
+const VINTAGES = [
+  {label:"2024 Q1", mob:18}, {label:"2024 Q2", mob:18}, {label:"2024 Q3", mob:18},
+  {label:"2024 Q4", mob:18}, {label:"2025 Q1", mob:17}, {label:"2025 Q2", mob:14},
+  {label:"2025 Q3", mob:11}, {label:"2025 Q4", mob:8},
+];
+const MONTHS = ["Jul 24","Aug","Sep","Oct","Nov","Dec","Jan 25","Feb","Mar","Apr","May","Jun",
+                "Jul","Aug","Sep","Oct","Nov","Dec","Jan 26","Feb","Mar","Apr","May","Jun"];
+
+let active = "card";
+
+// deterministic pseudo-noise so the page is stable across reloads
+function noise(a,b){ const x = Math.sin(a*127.1 + b*311.7) * 43758.5453; return (x - Math.floor(x)) - 0.5; }
+
+// ---------- generators ----------
+function vintageSeries(seg){
+  return VINTAGES.map((v,i)=>{
+    const ult = seg.ult * (1 + seg.drift*i);
+    const pts = [];
+    for(let m=0;m<=v.mob;m++){
+      const val = ult * (1 - Math.exp(-m/seg.tau)) * (1 + 0.05*noise(i,m));
+      pts.push({m, v: Math.max(0,val)});
+    }
+    return {label:v.label, pts, ult, newest: i>=VINTAGES.length-2};
+  });
+}
+function trendSeries(seg){
+  return MONTHS.map((lab,i)=>{
+    const ramp = 1 + 0.22 * Math.pow(i/(MONTHS.length-1), 1.7);   // gradual deterioration
+    return {lab,
+      d30: seg.del30 * ramp * (1 + 0.035*noise(i,7)),
+      d90: seg.del90 * ramp * (1 + 0.03*noise(i,13))};
+  });
+}
+function recoverySeries(seg){
+  const pts=[];
+  for(let m=0;m<=48;m++){
+    const nom = seg.recUlt * (1 - Math.exp(-m/seg.recTau));
+    // discount each marginal recovery back at the segment EIR
+    let disc=0;
+    for(let k=1;k<=m;k++){
+      const marg = seg.recUlt*(Math.exp(-(k-1)/seg.recTau) - Math.exp(-k/seg.recTau));
+      disc += marg / Math.pow(1+seg.eir, k/12);
+    }
+    pts.push({m, nom, disc});
+  }
+  return pts;
+}
+function rollData(seg){
+  const rows = [
+    ["Current → 1–29 DPD","c30"], ["1–29 → 30–59 DPD","b1"],
+    ["30–59 → 60–89 DPD","b2"], ["60–89 → 90+ DPD","b3"],
+  ];
+  return rows.map(([label,k],i)=>{
+    const base = seg.roll[k];
+    const drift = seg.rollDrift[k];
+    const avg6 = base * (1 + drift*0.45) * (1 + 0.012*noise(i,3));
+    const latest = base * (1 + drift) * (1 + 0.012*noise(i,9));
+    return {label, key:k, latest, avg6, delta:(latest-avg6)/avg6};
+  });
+}
+
+// ---------- formatting ----------
+const pct = (n,d=2)=> (n*100).toFixed(d)+"%";
+const signedPct = (n,d=1)=> (n>=0?"+":"−")+Math.abs(n*100).toFixed(d)+"%";
+const fmt = n => n.toLocaleString("en-US",{maximumFractionDigits:0});
+
+// ---------- SVG helpers ----------
+function svgOpen(w,h,label){
+  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}" preserveAspectRatio="xMidYMid meet">`;
+}
+function yGrid(x0,x1,y0,y1,max,ticks,fmtFn){
+  let s="";
+  for(let i=0;i<=ticks;i++){
+    const val = max*i/ticks;
+    const y = y1 - (y1-y0)*(i/ticks);
+    s += `<line class="grid" x1="${x0}" y1="${y}" x2="${x1}" y2="${y}"/>`;
+    s += `<text class="axl" x="${x0-8}" y="${y+4}" text-anchor="end">${fmtFn(val)}</text>`;
+  }
+  return s;
+}
+
+// ---------- charts ----------
+function drawVintage(seg){
+  const W=760,H=360,x0=54,x1=W-14,y0=18,y1=H-42;
+  const series = vintageSeries(seg);
+  const maxY = Math.max(...series.flatMap(s=>s.pts.map(p=>p.v))) * 1.12;
+  const maxM = 18;
+  const px = m => x0 + (x1-x0)*(m/maxM);
+  const py = v => y1 - (y1-y0)*(v/maxY);
+
+  let s = svgOpen(W,H,`Cumulative 90 plus DPD by origination cohort for ${seg.name}`);
+  s += yGrid(x0,x1,y0,y1,maxY,4,v=>(v*100).toFixed(1)+"%");
+  s += `<line class="axis" x1="${x0}" y1="${y1}" x2="${x1}" y2="${y1}"/>`;
+  for(let m=0;m<=maxM;m+=3){
+    s += `<text class="axl" x="${px(m)}" y="${y1+18}" text-anchor="middle">${m}</text>`;
+  }
+  s += `<text class="axt" x="${(x0+x1)/2}" y="${H-6}" text-anchor="middle">Months on book</text>`;
+
+  series.forEach((v,i)=>{
+    const d = v.pts.map((p,j)=>(j?"L":"M")+px(p.m).toFixed(1)+" "+py(p.v).toFixed(1)).join(" ");
+    const col = v.newest ? (i===series.length-1 ? "#A5342A" : "#C2683B") : `hsl(168 ${18+i*5}% ${72-i*6}%)`;
+    const wdt = v.newest ? 2.6 : 1.6;
+    s += `<path d="${d}" fill="none" stroke="${col}" stroke-width="${wdt}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const last = v.pts[v.pts.length-1];
+    s += `<circle cx="${px(last.m)}" cy="${py(last.v)}" r="${v.newest?3.4:2.4}" fill="${col}"/>`;
+  });
+
+  // MOB 6 reference line — the standard early-read checkpoint
+  s += `<line x1="${px(6)}" y1="${y0}" x2="${px(6)}" y2="${y1}" stroke="#16232E" stroke-width="1" stroke-dasharray="3 4" opacity="0.45"/>`;
+  s += `<text class="axl" x="${px(6)+6}" y="${y0+12}">MOB 6</text>`;
+  s += `</svg>`;
+
+  document.getElementById("vintageChart").innerHTML = s;
+  document.getElementById("vintageLegend").innerHTML = series.map((v,i)=>{
+    const col = v.newest ? (i===series.length-1 ? "#A5342A" : "#C2683B") : `hsl(168 ${18+i*5}% ${72-i*6}%)`;
+    return `<span><i style="background:${col}"></i>${v.label}</span>`;
+  }).join("");
+  return series;
+}
+
+function drawTrend(seg){
+  const W=460,H=260,x0=48,x1=W-12,y0=14,y1=H-40;
+  const data = trendSeries(seg);
+  const maxY = Math.max(...data.map(d=>d.d30))*1.15;
+  const px = i => x0 + (x1-x0)*(i/(data.length-1));
+  const py = v => y1 - (y1-y0)*(v/maxY);
+  let s = svgOpen(W,H,`30 plus and 90 plus DPD trend for ${seg.name}`);
+  s += yGrid(x0,x1,y0,y1,maxY,4,v=>(v*100).toFixed(1)+"%");
+  s += `<line class="axis" x1="${x0}" y1="${y1}" x2="${x1}" y2="${y1}"/>`;
+  [0,6,12,18,23].forEach(i=>{
+    s += `<text class="axl" x="${px(i)}" y="${y1+18}" text-anchor="middle">${MONTHS[i]}</text>`;
+  });
+  const line = (key,col,dash)=>{
+    const d = data.map((p,i)=>(i?"L":"M")+px(i).toFixed(1)+" "+py(p[key]).toFixed(1)).join(" ");
+    return `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.2" stroke-dasharray="${dash}" stroke-linejoin="round"/>`;
+  };
+  const area = data.map((p,i)=>(i?"L":"M")+px(i).toFixed(1)+" "+py(p.d30).toFixed(1)).join(" ")
+    + ` L ${px(data.length-1)} ${y1} L ${px(0)} ${y1} Z`;
+  s += `<path d="${area}" fill="#B07514" opacity="0.10"/>`;
+  s += line("d30","#B07514","0");
+  s += line("d90","#A5342A","5 4");
+  s += `<text class="axt" x="${x1-4}" y="${py(data[data.length-1].d30)-9}" text-anchor="end" fill="#8A5A12">30+ DPD</text>`;
+  s += `<text class="axt" x="${x1-4}" y="${py(data[data.length-1].d90)+18}" text-anchor="end" fill="#A5342A">90+ DPD</text>`;
+  s += `</svg>`;
+  document.getElementById("trendChart").innerHTML = s;
+  return data;
+}
+
+function drawRecovery(seg){
+  const W=460,H=260,x0=48,x1=W-12,y0=14,y1=H-40;
+  const data = recoverySeries(seg);
+  const maxY = Math.max(seg.recUlt*1.15, 0.1);
+  const px = m => x0 + (x1-x0)*(m/48);
+  const py = v => y1 - (y1-y0)*(v/maxY);
+  let s = svgOpen(W,H,`Cumulative recovery curve for ${seg.name}`);
+  s += yGrid(x0,x1,y0,y1,maxY,4,v=>(v*100).toFixed(0)+"%");
+  s += `<line class="axis" x1="${x0}" y1="${y1}" x2="${x1}" y2="${y1}"/>`;
+  [0,12,24,36,48].forEach(m=>{
+    s += `<text class="axl" x="${px(m)}" y="${y1+18}" text-anchor="middle">${m}</text>`;
+  });
+  s += `<text class="axt" x="${(x0+x1)/2}" y="${H-6}" text-anchor="middle">Months since default</text>`;
+  const path = key => data.map((p,i)=>(i?"L":"M")+px(p.m).toFixed(1)+" "+py(p[key]).toFixed(1)).join(" ");
+  const band = path("nom") + ` L ${px(48)} ${py(data[48].disc)} ` +
+    data.slice().reverse().map(p=>"L"+px(p.m).toFixed(1)+" "+py(p.disc).toFixed(1)).join(" ") + " Z";
+  s += `<path d="${band}" fill="#0E5A4A" opacity="0.12"/>`;
+  s += `<path d="${path("nom")}" fill="none" stroke="#0E5A4A" stroke-width="2.2"/>`;
+  s += `<path d="${path("disc")}" fill="none" stroke="#0E5A4A" stroke-width="2.2" stroke-dasharray="5 4" opacity="0.75"/>`;
+  s += `<text class="axt" x="${x1-4}" y="${py(data[48].nom)-8}" text-anchor="end" fill="#0E5A4A">Nominal</text>`;
+  s += `<text class="axt" x="${x1-4}" y="${py(data[48].disc)+18}" text-anchor="end" fill="#0E5A4A">Discounted at EIR</text>`;
+  s += `</svg>`;
+  document.getElementById("recoveryChart").innerHTML = s;
+  return data;
+}
+
+// ---------- tables ----------
+function heat(v, lo, hi, invert){
+  let t = (v-lo)/(hi-lo); t = Math.max(0,Math.min(1,t));
+  if(invert) t = 1-t;
+  const bg = t<0.34 ? "var(--s1-bg)" : t<0.67 ? "var(--s2-bg)" : "var(--s3-bg)";
+  const fg = t<0.34 ? "var(--s1)"    : t<0.67 ? "var(--s2)"    : "var(--s3)";
+  return `background:${bg};color:${fg}`;
+}
+
+function renderRoll(seg){
+  const rows = rollData(seg);
+  const reads = {
+    c30:"New delinquency formation — reads on underwriting and customer affordability",
+    b1:"Early-stage collections contact effectiveness",
+    b2:"Mid-stage collections capacity — the classic staffing signal",
+    b3:"Late-stage flow into default; largely locked in by this point"
+  };
+  document.getElementById("rollRows").innerHTML = rows.map(r=>{
+    const cls = r.delta > 0.04 ? "up" : r.delta < -0.04 ? "down" : "flat";
+    return `<tr>
+      <td>${r.label}</td>
+      <td><span class="cell" style="${heat(r.latest,0.01,0.80)}">${pct(r.latest,1)}</span></td>
+      <td>${pct(r.avg6,1)}</td>
+      <td class="${cls}">${signedPct(r.delta)}</td>
+      <td style="text-align:left;font-family:var(--font-body);font-size:13.5px;color:var(--ink-soft)">${reads[r.key]}</td>
+    </tr>`;
+  }).join("");
+  return rows;
+}
+
+function renderCure(seg){
+  const buckets = ["1–29 DPD","30–59 DPD","60–89 DPD","90+ DPD"];
+  document.getElementById("cureRows").innerHTML = buckets.map((b,i)=>{
+    const now = seg.cure[i];
+    const prior = now * (1 + 0.055 + 0.02*i);   // cure has weakened year on year
+    const d = (now-prior)/prior;
+    return `<tr>
+      <td>${b}</td>
+      <td><span class="cell" style="${heat(now,0.03,0.75,true)}">${pct(now,1)}</span></td>
+      <td>${pct(prior,1)}</td>
+      <td class="${d<-0.02?"up":d>0.02?"down":"flat"}">${signedPct(d)}</td>
+      <td>${fmt(seg.bal[i])}</td>
+    </tr>`;
+  }).join("");
+  return seg.cure;
+}
+
+function renderKpis(seg, vint, trend, rolls, rec){
+  const last = trend[trend.length-1], prior = trend[trend.length-13];
+  const d30d = (last.d30-prior.d30)/prior.d30;
+  const npl = last.d90;
+
+  // MOB 6 comparison: newest fully-observed-at-6 cohort vs same-quarter prior year
+  const at6 = v => { const p = v.pts.find(p=>p.m===6); return p?p.v:null; };
+  const newest = vint[vint.length-1], yoy = vint[vint.length-5];
+  const mobDelta = (at6(newest)-at6(yoy))/at6(yoy);
+
+  const worstRoll = rolls.slice().sort((a,b)=>b.delta-a.delta)[0];
+  const recPV = rec[48].disc / rec[48].nom;
+
+  const items = [
+    ["90+ DPD ratio", pct(npl,2), signedPct((last.d90-prior.d90)/prior.d90)+" YoY", (last.d90>prior.d90)],
+    ["30+ DPD ratio", pct(last.d30,2), signedPct(d30d)+" YoY", d30d>0],
+    ["MOB 6 vintage gap", signedPct(mobDelta,0), newest.label+" vs "+yoy.label, mobDelta>0],
+    ["Fastest-rising roll", signedPct(worstRoll.delta), worstRoll.label, worstRoll.delta>0],
+    ["Recovery PV retained", pct(recPV,0), "48m, at "+(seg.eir*100).toFixed(1)+"% EIR", false],
+  ];
+  document.getElementById("kpis").innerHTML = items.map(([l,v,d,bad])=>`
+    <div class="kpi"><span class="kl">${l}</span><span class="kv">${v}</span>
+    <span class="kd ${bad?"up":"flat"}">${d}</span></div>`).join("");
+
+  return {mobDelta, worstRoll, rolls, npl, d30d, recPV};
+}
+
+function renderSignals(seg, k){
+  const sig = [];
+  const c30 = k.rolls.find(r=>r.key==="c30"), b2 = k.rolls.find(r=>r.key==="b2");
+
+  // the diagnostic that matters: is deterioration entering the book, or getting stuck in it?
+  if(b2.delta > c30.delta + 0.03){
+    sig.push(["red","Deterioration is mid-book, not front-book",
+      `The 30–59 → 60–89 roll is up <strong>${signedPct(b2.delta)}</strong> against its six-month average while new delinquency formation has moved only ${signedPct(c30.delta)}. Accounts are entering delinquency at close to the normal rate but failing to be worked out of it, which points to collections capacity or contact strategy rather than to underwriting. Adding collectors is a faster lever here than tightening the credit score cutoff.`]);
+  } else if(c30.delta > 0.04){
+    sig.push(["red","New delinquency formation is accelerating",
+      `Current → 1–29 roll is up <strong>${signedPct(c30.delta)}</strong> against its six-month average, ahead of the downstream buckets. Deterioration is entering at the front of the book, which points to origination quality or customer affordability rather than to collections execution.`]);
+  } else {
+    sig.push(["green","Roll rates broadly stable",
+      `No transition has moved more than 4% against its six-month average. Flow-rate assumptions can be carried forward without recalibration this cycle.`]);
+  }
+
+  if(k.mobDelta > 0.15){
+    sig.push(["red","Recent vintages are underperforming at the same age",
+      `At MOB 6 the newest cohort is running <strong>${signedPct(k.mobDelta,0)}</strong> above the same quarter a year earlier. Because the comparison holds loan age constant, this cannot be explained by the economic cycle — something in origination changed. Pull the score-band mix and approval-rate history for those months before the next credit committee.`]);
+  } else if(k.mobDelta > 0.05){
+    sig.push(["amber","Mild vintage drift",
+      `The newest cohort sits <strong>${signedPct(k.mobDelta,0)}</strong> above its year-earlier equivalent at MOB 6 — worth monitoring, but within the range normal cohort noise can produce at this maturity.`]);
+  } else {
+    sig.push(["green","Vintage performance holding",
+      `Recent cohorts track their predecessors at equivalent months on book, so current delinquency movement is cyclical rather than a change in underwriting.`]);
+  }
+
+  const cureDrop = 0.055;
+  sig.push(["amber","Cure rates weakening across every bucket",
+    `Cure is down roughly ${(cureDrop*100).toFixed(0)}–10% year on year at each entry point. This feeds LGD directly through the probability-of-cure component, so the effect reaches the provision even where default rates themselves are unchanged — a movement that is easy to miss when only headline PD is monitored.`]);
+
+  sig.push(["amber","Recovery timing is doing real damage",
+    `This book recovers ${pct(seg.recUlt,0)} of defaulted balance on a fully-run-off basis, but the curve is slow: by month 48 only <strong>${pct(k.recPV,0)} of the cash realised to that point survives discounting</strong> at the ${(seg.eir*100).toFixed(1)}% EIR. Any lengthening of the workout timeline raises ECL even when the recovered amount is unchanged — the argument for funding faster resolution rather than chasing higher gross recovery.`]);
+
+  document.getElementById("signals").innerHTML = sig.map(([lvl,title,body])=>`
+    <div class="signal"><span class="sigdot sig-${lvl}"></span>
+    <p><span class="sigtitle">${title}</span>${body}</p></div>`).join("");
+}
+
+// ---------- orchestration ----------
+function render(){
+  const seg = SEGMENTS.find(s=>s.key===active);
+  const vint  = drawVintage(seg);
+  const trend = drawTrend(seg);
+  const rec   = drawRecovery(seg);
+  const rolls = renderRoll(seg);
+  renderCure(seg);
+  const k = renderKpis(seg, vint, trend, rolls, rec);
+  renderSignals(seg, k);
+}
+
+document.getElementById("picker").innerHTML = SEGMENTS.map(s=>
+  `<button aria-pressed="${s.key===active}" data-k="${s.key}">${s.name}</button>`).join("");
+document.getElementById("picker").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  active = b.dataset.k;
+  document.querySelectorAll("#picker button").forEach(x=>x.setAttribute("aria-pressed", x.dataset.k===active));
+  render();
+});
+render();
+</script>
+</body>
+</html>

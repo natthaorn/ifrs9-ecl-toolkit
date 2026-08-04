@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ECL Deck — IFRS 9 Credit Risk Flashcards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#EDF0F3;
+    --surface:#FFFFFF;
+    --ink:#16232E;
+    --ink-soft:#4A5A68;
+    --accent:#0E5A4A;
+    --accent-soft:#E3EEEA;
+    --line:#D5DCE2;
+    --s1:#20714F;
+    --s2:#8A5A12;
+    --s3:#A5342A;
+    --radius:14px;
+    --font-display:"IBM Plex Serif",Georgia,serif;
+    --font-body:"IBM Plex Sans",-apple-system,sans-serif;
+    --font-mono:"IBM Plex Mono","SF Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:16px}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--font-body);
+    line-height:1.55;
+    min-height:100vh;
+  }
+  main{max-width:760px;margin:0 auto;padding:0 16px 64px}
+
+  /* ---------- header ---------- */
+  .appnav{display:flex;flex-wrap:wrap;gap:6px;padding:14px 0 0}
+  .appnav a{
+    font-family:var(--font-mono);font-size:13px;letter-spacing:0.04em;
+    padding:9px 14px;border-radius:8px;text-decoration:none;
+    color:var(--ink-soft);border:1px solid transparent;min-height:40px;display:flex;align-items:center;
+  }
+  .appnav a:hover{background:var(--surface)}
+  .appnav a[aria-current="page"]{background:var(--accent);color:#fff}
+  .appnav a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  header.site{
+    display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;
+    padding:18px 0 20px;
+  }
+  .brand{
+    font-family:var(--font-display);
+    font-weight:600;font-size:28px;letter-spacing:-0.01em;
+  }
+  .brand .amp{color:var(--accent)}
+  .tagline{
+    font-size:14px;color:var(--ink-soft);
+  }
+
+  /* ---------- coverage ratio (signature) ---------- */
+  .coverage{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px 20px;
+    margin-bottom:20px;
+  }
+  .coverage-head{
+    display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+    margin-bottom:10px;
+  }
+  .coverage-label{
+    font-family:var(--font-mono);
+    font-size:12px;letter-spacing:0.08em;text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .coverage-value{
+    font-family:var(--font-mono);font-size:14px;font-weight:500;color:var(--accent);
+  }
+  .coverage-track{
+    height:8px;border-radius:99px;background:var(--bg);overflow:hidden;
+  }
+  .coverage-fill{
+    height:100%;width:0%;
+    background:var(--accent);
+    border-radius:99px;
+    transition:width .4s ease;
+  }
+  .coverage-note{
+    margin-top:8px;font-size:12.5px;color:var(--ink-soft);
+  }
+
+  /* ---------- category chips ---------- */
+  .chips{
+    display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;
+  }
+  .chip{
+    font-family:var(--font-body);
+    font-size:14px;font-weight:500;
+    padding:7px 14px;border-radius:99px;
+    border:1px solid var(--line);
+    background:var(--surface);
+    color:var(--ink-soft);
+    cursor:pointer;
+    min-height:34px;
+  }
+  .chip[aria-pressed="true"]{
+    background:var(--accent);border-color:var(--accent);color:#fff;
+  }
+  .chip:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  /* ---------- card ---------- */
+  .stage-area{perspective:1400px}
+  .card{
+    position:relative;
+    width:100%;
+    min-height:340px;
+    cursor:pointer;
+    transform-style:preserve-3d;
+    transition:transform .5s cubic-bezier(.2,.7,.3,1);
+    border:none;background:transparent;font:inherit;color:inherit;
+    text-align:left;display:block;
+  }
+  .card:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:var(--radius)}
+  .card.flipped{transform:rotateY(180deg)}
+  .face{
+    position:absolute;inset:0;
+    backface-visibility:hidden;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:26px 28px;
+    display:flex;flex-direction:column;
+    box-shadow:0 1px 3px rgba(22,35,46,.06);
+  }
+  .face.back{transform:rotateY(180deg)}
+  .face-top{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    margin-bottom:18px;
+  }
+  .cat-badge{
+    font-family:var(--font-mono);font-size:11px;font-weight:500;
+    letter-spacing:0.07em;text-transform:uppercase;
+    padding:4px 10px;border-radius:6px;
+  }
+  .cat-badge.staging{background:#E4F0E9;color:var(--s1)}
+  .cat-badge.params{background:var(--accent-soft);color:var(--accent)}
+  .cat-badge.macro{background:#F3EBDD;color:var(--s2)}
+  .cat-badge.portfolio{background:#EAEDF6;color:#3A4E86}
+  .cat-badge.governance{background:#F4E7E5;color:var(--s3)}
+  .card-index{
+    font-family:var(--font-mono);font-size:12px;color:var(--ink-soft);
+  }
+  .term{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:clamp(24px,5vw,32px);
+    line-height:1.2;
+    margin:auto 0;
+  }
+  .hint{
+    font-size:13px;color:var(--ink-soft);margin-top:16px;
+  }
+  .answer{
+    font-size:16px;line-height:1.6;margin:auto 0;
+  }
+  .answer p + p{margin-top:10px}
+  .formula{
+    font-family:var(--font-mono);
+    font-size:14.5px;
+    background:var(--bg);
+    border-radius:8px;
+    padding:10px 14px;
+    margin:12px 0 0;
+    display:inline-block;
+    color:var(--ink);
+  }
+  .so-what{
+    margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);
+    font-size:13.5px;color:var(--ink-soft);
+  }
+  .so-what strong{color:var(--accent);font-weight:600}
+
+  /* ---------- controls ---------- */
+  .controls{
+    display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;
+  }
+  .btn{
+    font-family:var(--font-body);font-size:15px;font-weight:500;
+    padding:12px 18px;border-radius:10px;
+    border:1px solid var(--line);
+    background:var(--surface);color:var(--ink);
+    cursor:pointer;min-height:44px;
+    flex:1;min-width:120px;
+  }
+  .btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn-danger-ghost{color:var(--s3)}
+  .nav-row{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-top:14px;gap:10px;
+  }
+  .nav-btn{
+    font-family:var(--font-body);
+    background:none;border:1px solid var(--line);border-radius:10px;
+    padding:10px 16px;font-size:14px;color:var(--ink-soft);cursor:pointer;
+    min-height:44px;min-width:44px;
+  }
+  .nav-btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .kbd-hint{
+    font-family:var(--font-mono);font-size:11.5px;color:var(--ink-soft);
+    text-align:center;flex:1;
+  }
+  .empty{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:40px 24px;text-align:center;color:var(--ink-soft);font-size:15px;
+  }
+  .empty .btn{margin-top:16px;flex:none;display:inline-block}
+
+  footer.site{
+    margin-top:40px;padding-top:16px;border-top:1px solid var(--line);
+    font-size:12.5px;color:var(--ink-soft);
+  }
+
+  @media (max-width:480px){
+    .face{padding:20px 18px}
+    .kbd-hint{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .card{transition:none}
+    .coverage-fill{transition:none}
+  }
+</style>
+</head>
+<body>
+<main>
+  <nav class="appnav" aria-label="Modules">
+    <a href="index.html" aria-current="page">Deck</a>
+    <a href="simulator.html">Simulator</a>
+    <a href="diagnostics.html">Diagnostics</a>
+  </nav>
+
+  <header class="site">
+    <h1 class="brand">ECL<span class="amp"> /</span> Deck</h1>
+    <p class="tagline">IFRS 9 Expected Credit Loss — 30 cards from staging to governance</p>
+  </header>
+
+  <section class="coverage" aria-label="Study progress">
+    <div class="coverage-head">
+      <span class="coverage-label">Coverage ratio</span>
+      <span class="coverage-value" id="covValue">0 / 30 provisioned</span>
+    </div>
+    <div class="coverage-track" role="progressbar" aria-labelledby="covValue" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="covTrack">
+      <div class="coverage-fill" id="covFill"></div>
+    </div>
+    <p class="coverage-note">Mark a card "Provisioned" once you can explain it to an exec committee without notes.</p>
+  </section>
+
+  <nav class="chips" aria-label="Filter by category" id="chipRow"></nav>
+
+  <section class="stage-area" aria-label="Flashcard">
+    <div id="cardHost"></div>
+    <div class="controls" id="controls">
+      <button class="btn btn-danger-ghost" id="btnAgain">Review again</button>
+      <button class="btn btn-primary" id="btnKnow">Provisioned ✓</button>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" id="btnPrev" aria-label="Previous card">← Prev</button>
+      <span class="kbd-hint">space = flip · ←/→ = navigate · 1 = again · 2 = provisioned</span>
+      <button class="nav-btn" id="btnShuffle">Shuffle</button>
+      <button class="nav-btn" id="btnNext" aria-label="Next card">Next →</button>
+    </div>
+  </section>
+
+  <footer class="site">
+    <p>Built from 6 years in credit risk policy and 4 years in credit portfolio management. Terms follow IFRS 9 impairment requirements; examples are illustrative.</p>
+  </footer>
+</main>
+
+<script>
+const CATS = {
+  staging:   {label:"Staging & Impairment", cls:"staging"},
+  params:    {label:"ECL Parameters",       cls:"params"},
+  macro:     {label:"Macro & Forward-Looking", cls:"macro"},
+  portfolio: {label:"Portfolio Metrics",    cls:"portfolio"},
+  governance:{label:"Governance & Validation", cls:"governance"}
+};
+
+const CARDS = [
+// ---- Staging & Impairment ----
+{c:"staging", t:"Stage 1",
+ a:`<p>Performing exposures with no significant increase in credit risk since origination. Provision is measured as <strong>12-month ECL</strong>, and interest revenue is recognised on the <strong>gross</strong> carrying amount.</p>`,
+ s:`Most of the book lives here — small ECL rate, huge EAD. A 5&nbsp;bps shift in Stage&nbsp;1 coverage can move the P&amp;L more than a whole Stage&nbsp;3 file.`},
+{c:"staging", t:"Stage 2",
+ a:`<p>Exposures with a <strong>significant increase in credit risk (SICR)</strong> but not yet credit-impaired. Provision jumps to <strong>lifetime ECL</strong>; interest is still on the gross carrying amount.</p>`,
+ s:`The cliff effect: moving a loan from Stage&nbsp;1 to Stage&nbsp;2 can multiply its provision 5–10x overnight. Staging migration is usually the biggest ECL driver quarter to quarter.`},
+{c:"staging", t:"Stage 3",
+ a:`<p>Credit-impaired exposures — objective evidence of default has occurred. Lifetime ECL applies, and interest revenue switches to the <strong>net</strong> carrying amount (gross minus allowance).</p>`,
+ s:`Stage&nbsp;3 broadly aligns with the NPL population, but the definitions are not identical — reconciling the two is a classic audit question.`},
+{c:"staging", t:"SICR — Significant Increase in Credit Risk",
+ a:`<p>The trigger that moves an exposure from 12-month to lifetime ECL. Assessed by comparing default risk <em>now</em> vs <em>at origination</em>, using quantitative thresholds (e.g. PD deterioration multiples), qualitative flags (watchlist, forbearance), and the backstop.</p>`,
+ s:`IFRS 9 carries a <strong>rebuttable presumption</strong> that 30 days past due = SICR. Rebutting it requires evidence, not convenience.`},
+{c:"staging", t:"12-month ECL (precise meaning)",
+ a:`<p>Not "losses expected in the next 12 months." It is the portion of <strong>lifetime</strong> ECL arising from <strong>default events possible within 12 months</strong> — the full lifetime loss from those defaults, weighted by their 12-month probability.</p>
+ <span class="formula">ECL₁₂ = PD₁₂ × LGD × EAD</span>`,
+ s:`Getting this definition wrong in front of an auditor is a credibility killer; it is the single most misquoted line of the standard.`},
+{c:"staging", t:"Lifetime ECL",
+ a:`<p>Expected credit losses from all possible default events over the <strong>expected life</strong> of the instrument, probability-weighted and discounted. Requires a full PD term structure, not a single-point PD.</p>`,
+ s:`For revolving products (credit cards), "expected life" extends beyond the contractual period — behavioural life is a judgement the auditor will probe.`},
+{c:"staging", t:"Definition of default",
+ a:`<p>An entity-defined event, but with a <strong>rebuttable presumption at 90 days past due</strong>, plus unlikeliness-to-pay indicators (bankruptcy, distressed restructuring, cross-default).</p>`,
+ s:`The default definition anchors everything — PD, LGD, staging, NPL. Change it and every parameter must be re-derived. Align it with the regulatory definition unless you enjoy running two frameworks.`},
+{c:"staging", t:"Cure & probation period",
+ a:`<p>A defaulted or Stage 2 exposure returns to a better stage only after demonstrating sustained performance — typically a probation period (e.g. 3–12 months of on-time payment) rather than instantly on the first payment.</p>`,
+ s:`Without probation, accounts oscillate between stages ("stage flickering"), making provisions volatile and roll-rate analysis unreadable.`},
+{c:"staging", t:"POCI — Purchased or Originated Credit-Impaired",
+ a:`<p>Assets that are already credit-impaired at initial recognition (e.g. buying a distressed portfolio). No allowance at day one — lifetime ECL is embedded in the <strong>credit-adjusted EIR</strong>; only subsequent <em>changes</em> in lifetime ECL hit P&amp;L.</p>`,
+ s:`POCI assets never leave POCI classification, even if they fully cure. Relevant for any NPL portfolio acquisition or debt-restructuring vehicle.`},
+{c:"staging", t:"Low credit risk exemption",
+ a:`<p>An optional simplification: if an exposure is "low credit risk" at the reporting date (roughly investment grade), the entity may skip the SICR assessment and keep it in Stage 1.</p>`,
+ s:`Common for treasury bond portfolios; rarely appropriate for retail lending. Using it on a consumer book would raise auditor eyebrows immediately.`},
+
+// ---- ECL Parameters ----
+{c:"params", t:"The ECL formula",
+ a:`<p>The core measurement engine, applied per period and discounted back at the effective interest rate:</p>
+ <span class="formula">ECL = Σ PDₜ × LGDₜ × EADₜ × DFₜ</span>
+ <p>Each parameter is estimated point-in-time and forward-looking — not through-the-cycle regulatory values.</p>`,
+ s:`Example: THB 10M exposure, 12-month PD 2%, LGD 45% → ECL ≈ THB 90,000. That is the number the CFO books, so every input needs a defensible source.`},
+{c:"params", t:"PD — PIT vs TTC",
+ a:`<p><strong>Point-in-time (PIT)</strong> PD reflects current conditions and moves with the cycle; <strong>through-the-cycle (TTC)</strong> PD is a long-run average used in Basel capital. IFRS 9 requires PIT, forward-looking PDs.</p>`,
+ s:`Banks with IRB models typically convert TTC → PIT via a credit-cycle index or Vasicek-style transformation, rather than rebuilding PD models from scratch.`},
+{c:"params", t:"PD term structure",
+ a:`<p>Lifetime ECL needs marginal (or conditional) PDs for each future period, not one annual number. Built from cumulative default curves, survival analysis, or migration matrices, then conditioned on macro scenarios.</p>`,
+ s:`The shape matters: front-loaded default risk (typical for unsecured retail) vs back-loaded (project finance) produces very different lifetime ECL even at the same 1-year PD.`},
+{c:"params", t:"LGD — Loss Given Default",
+ a:`<p>The share of exposure not recovered after default, net of collateral proceeds, cure outcomes, and workout costs, discounted at EIR. Secured senior lending might run 20–40%; unsecured retail 60–85%.</p>`,
+ s:`LGD hides two sub-models: probability of cure and loss-given-loss. A rising cure rate can offset worsening severity — decompose it before telling management "LGD improved."`},
+{c:"params", t:"EAD & CCF",
+ a:`<p><strong>Exposure at Default</strong>: expected balance when default occurs. For term loans, roughly the amortising balance; for revolvers, current drawn + <strong>CCF (credit conversion factor)</strong> × undrawn limit, since borrowers draw down as they deteriorate.</p>`,
+ s:`Empirical CCFs for credit cards near default often exceed 60–70% of the undrawn line — ignoring undrawn exposure materially understates ECL.`},
+{c:"params", t:"EIR — Effective Interest Rate",
+ a:`<p>The rate that exactly discounts expected contractual cash flows to the gross carrying amount, including fees and transaction costs. IFRS 9 requires ECL to be <strong>discounted at the original EIR</strong>, not current market rates.</p>`,
+ s:`Using a flat funding rate instead of loan-level EIR is a common shortcut that validation teams flag — it distorts ECL on long-tenor and high-margin books differently.`},
+{c:"params", t:"Discounting & timing of loss",
+ a:`<p>ECL reflects the <strong>timing</strong> of cash shortfalls, not just their amount. A default expected in year 5 costs less in present-value terms than the same default in year 1.</p>`,
+ s:`This is why extending expected recovery timelines (e.g. slower courts, longer foreclosure) increases ECL even when the recovery <em>amount</em> is unchanged.`},
+
+// ---- Macro & Forward-Looking ----
+{c:"macro", t:"Forward-looking information (FLI)",
+ a:`<p>ECL must incorporate reasonable and supportable forecasts of future economic conditions — GDP, unemployment, policy rates, property prices — mapped into PD/LGD through satellite models.</p>`,
+ s:`This is the biggest philosophical break from IAS 39's incurred-loss model: you provision for losses <em>before</em> any loss event occurs.`},
+{c:"macro", t:"Multiple scenarios & probability weighting",
+ a:`<p>ECL is an <strong>unbiased, probability-weighted</strong> amount across at least a base, upside, and downside scenario — not a single best-estimate forecast.</p>
+ <span class="formula">ECL = Σ wᵢ × ECL(scenarioᵢ)</span>`,
+ s:`Typical weights like 50/30/20 (base/down/up) are judgement — be ready to defend both the scenarios and the weights, separately, to audit.`},
+{c:"macro", t:"Non-linearity",
+ a:`<p>The reason one weighted-average scenario is not enough: credit losses respond <strong>convexly</strong> to the economy. A downturn raises ECL far more than an equal-sized upturn lowers it, so ECL(average scenario) &lt; average of ECL(scenarios).</p>`,
+ s:`Demonstrating non-linearity with your own portfolio numbers is the cleanest way to justify the multi-scenario architecture to a sceptical CFO.`},
+{c:"macro", t:"Management overlay / PMA",
+ a:`<p>A post-model adjustment applied when models cannot capture an emerging risk — a new regulation, sector shock, or data lag. Legitimate, but must be quantified, documented, governed, and given a release plan.</p>`,
+ s:`Post-COVID, overlays reached 10–30% of total ECL at many banks. Auditors now ask three questions: why, how much, and when does it come off.`},
+{c:"macro", t:"ECL scenarios vs stress testing",
+ a:`<p>ECL scenarios are <strong>probability-weighted expectations</strong> feeding the balance sheet today. Stress tests are <strong>severe tail scenarios</strong> (often regulator-prescribed) assessing capital adequacy — no probability weights, no booking to P&amp;L.</p>`,
+ s:`Same satellite models, different questions: ECL asks "what do we expect," stress asks "can we survive what we don't."`},
+{c:"macro", t:"Sensitivity analysis",
+ a:`<p>Quantifying how ECL moves per unit change in a key input — e.g. "+1ppt unemployment ⇒ +8% retail ECL," or "100% downside weighting ⇒ +THB 1.2bn." Required for IFRS 7 disclosure and invaluable for exec communication.</p>`,
+ s:`A one-page sensitivity table answers 80% of board questions before they are asked. It is the strategic-translator tool of the ECL world.`},
+
+// ---- Portfolio Metrics ----
+{c:"portfolio", t:"Vintage analysis",
+ a:`<p>Tracking loans by <strong>origination cohort</strong> ("vintage") and comparing default/delinquency at the same months-on-book. Separates underwriting quality from macro conditions.</p>`,
+ s:`If the 2025 vintage is going 30+&nbsp;DPD faster at MOB&nbsp;6 than 2024 did, the credit policy changed something — and you can prove it before annual losses show up.`},
+{c:"portfolio", t:"Roll rate",
+ a:`<p>The share of balances migrating between delinquency buckets month to month — current→1–29, 30→60, 60→90 DPD. The empirical backbone of flow-rate provisioning models and an early-warning system.</p>`,
+ s:`A rising 30→60 roll with a stable current→30 roll means collections capacity is the problem, not new-borrower quality — two very different management actions.`},
+{c:"portfolio", t:"Cure rate",
+ a:`<p>The share of delinquent or defaulted accounts that return to performing status. Feeds LGD (probability of cure), staging transfers, and collections strategy design.</p>`,
+ s:`A 40% cure rate on 30&nbsp;DPD vs 8% on 90&nbsp;DPD tells you exactly where to spend collections effort per baht of expected saving.`},
+{c:"portfolio", t:"NPL ratio & coverage ratio",
+ a:`<p><strong>NPL ratio</strong> = non-performing loans / gross loans. <strong>Coverage ratio</strong> = total allowance / NPL — how many times over the impaired book is provisioned.</p>
+ <span class="formula">Coverage = Allowance ÷ NPL</span>`,
+ s:`Coverage above 100% is normal under IFRS 9 because Stage 1&amp;2 allowances sit in the numerator while only Stage 3 sits in the denominator — a nuance worth explaining before an analyst asks.`},
+{c:"portfolio", t:"Net flow rate & delinquency waterfall",
+ a:`<p>Combining roll rates into a waterfall: how one baht of current balance flows through buckets to write-off. Used to forecast NPL formation and validate PD models against observed migration.</p>`,
+ s:`When the flow-rate forecast and the ECL model disagree on NPL formation, one of them is mis-calibrated — that reconciliation is a monitoring control, not an inconvenience.`},
+{c:"portfolio", t:"Recovery curve",
+ a:`<p>Cumulative recoveries on defaulted exposures over time-since-default — typically fast in the first 12 months, then a long tail from collateral realisation. Determines both LGD level and its discounting.</p>`,
+ s:`Two portfolios with identical ultimate recoveries but different curve speeds have different LGDs, because ECL discounts cash-flow timing at EIR.`},
+
+// ---- Governance & Validation ----
+{c:"governance", t:"Model validation",
+ a:`<p>Independent challenge of the ECL framework: conceptual soundness, data quality, discriminatory power (Gini/AUC), calibration accuracy, benchmarking, and sensitivity to assumptions — performed by a function separate from model development.</p>`,
+ s:`Validation independence is the first thing a regulator checks. "The developer also validated it" is a finding, every time.`},
+{c:"governance", t:"Backtesting ECL",
+ a:`<p>Comparing predicted parameters against realised outcomes: predicted vs observed default rates by grade, predicted vs actual recoveries, staging-transfer accuracy. Breaches trigger recalibration under a documented policy.</p>`,
+ s:`Backtesting lifetime ECL directly is nearly impossible — so you backtest the <em>components</em> and the 12-month horizon, and disclose that limitation honestly.`},
+{c:"governance", t:"Three lines of defense",
+ a:`<p><strong>1st line</strong>: business and credit teams that originate risk. <strong>2nd line</strong>: risk management — builds the ECL framework, sets policy, monitors independently. <strong>3rd line</strong>: internal audit, testing whether lines 1 and 2 actually work.</p>`,
+ s:`In ECL debates the practical question is always: who owns the overlay? If the answer is "finance, informally," governance will be the audit finding.`},
+{c:"governance", t:"Model risk management",
+ a:`<p>The discipline (formalised in SR 11-7 and ECB TRIM-style guidance) of treating models themselves as a risk source: inventory, tiering by materiality, documentation, change control, and periodic review.</p>`,
+ s:`An ECL model with no documented limitations section isn't a good model — it's an undiscovered problem. Stating limitations up front is what buys credibility with validators.`},
+];
+
+// ---------- state ----------
+let filter = "all";
+let order = CARDS.map((_,i)=>i);
+let pos = 0;
+let flipped = false;
+const known = new Set();
+
+const host = document.getElementById("cardHost");
+const controls = document.getElementById("controls");
+const chipRow = document.getElementById("chipRow");
+
+function visible(){ return order.filter(i => filter==="all" || CARDS[i].c===filter); }
+
+function renderChips(){
+  const cats = [["all","All 30 cards"],...Object.entries(CATS).map(([k,v])=>[k,v.label])];
+  chipRow.innerHTML = cats.map(([k,label])=>
+    `<button class="chip" aria-pressed="${filter===k}" data-cat="${k}">${label}</button>`
+  ).join("");
+  chipRow.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{
+    filter=b.dataset.cat; pos=0; flipped=false; renderChips(); renderCard();
+  }));
+}
+
+function renderCoverage(){
+  const pct = Math.round(known.size / CARDS.length * 100);
+  document.getElementById("covFill").style.width = pct + "%";
+  document.getElementById("covValue").textContent = `${known.size} / ${CARDS.length} provisioned (${pct}%)`;
+  document.getElementById("covTrack").setAttribute("aria-valuenow", pct);
+}
+
+function renderCard(){
+  const vis = visible();
+  if(vis.length===0){
+    host.innerHTML = `<div class="empty"><p>Every card in this category is provisioned. Coverage ratio: healthy.</p>
+      <button class="btn" id="btnReset">Reset this category</button></div>`;
+    controls.style.display="none";
+    document.getElementById("btnReset").addEventListener("click",()=>{
+      CARDS.forEach((c,i)=>{ if(filter==="all"||c.c===filter) known.delete(i); });
+      pos=0; renderCoverage(); renderCard();
+    });
+    return;
+  }
+  controls.style.display="";
+  if(pos>=vis.length) pos=0;
+  const i = vis[pos];
+  const card = CARDS[i];
+  const cat = CATS[card.c];
+  host.innerHTML = `
+    <button class="card${flipped?" flipped":""}" id="theCard" aria-label="Flashcard: ${card.t}. ${flipped?"Showing answer.":"Press to reveal answer."}">
+      <div class="face front" aria-hidden="${flipped}">
+        <div class="face-top">
+          <span class="cat-badge ${cat.cls}">${cat.label}</span>
+          <span class="card-index">${pos+1} / ${vis.length}</span>
+        </div>
+        <div class="term">${card.t}</div>
+        <div class="hint">Tap to reveal</div>
+      </div>
+      <div class="face back" aria-hidden="${!flipped}">
+        <div class="face-top">
+          <span class="cat-badge ${cat.cls}">${cat.label}</span>
+          <span class="card-index">${pos+1} / ${vis.length}</span>
+        </div>
+        <div class="answer">${card.a}
+          <div class="so-what"><strong>So what:</strong> ${card.s}</div>
+        </div>
+      </div>
+    </button>`;
+  document.getElementById("theCard").addEventListener("click",()=>{ flipped=!flipped; renderCard(); });
+}
+
+function step(d){
+  const vis = visible();
+  if(vis.length===0) return;
+  pos = (pos + d + vis.length) % vis.length;
+  flipped=false; renderCard();
+}
+function markKnown(){
+  const vis = visible(); if(vis.length===0) return;
+  known.add(vis[pos]);
+  renderCoverage();
+  // list shrinks only conceptually via "reset"; keep card in rotation but advance
+  step(1);
+}
+function markAgain(){ step(1); }
+
+document.getElementById("btnPrev").addEventListener("click",()=>step(-1));
+document.getElementById("btnNext").addEventListener("click",()=>step(1));
+document.getElementById("btnKnow").addEventListener("click",markKnown);
+document.getElementById("btnAgain").addEventListener("click",markAgain);
+document.getElementById("btnShuffle").addEventListener("click",()=>{
+  for(let i=order.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [order[i],order[j]]=[order[j],order[i]]; }
+  pos=0; flipped=false; renderCard();
+});
+
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT") return;
+  if(e.code==="Space"){ e.preventDefault(); flipped=!flipped; renderCard(); }
+  else if(e.key==="ArrowRight") step(1);
+  else if(e.key==="ArrowLeft") step(-1);
+  else if(e.key==="1") markAgain();
+  else if(e.key==="2") markKnown();
+});
+
+renderChips(); renderCoverage(); renderCard();
+</script>
+</body>
+</html>

@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ECL Simulator — IFRS 9 Staging, Macro Scenarios & Provision Impact</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#EDF0F3; --surface:#FFFFFF; --ink:#16232E; --ink-soft:#4A5A68;
+    --accent:#0E5A4A; --accent-soft:#E3EEEA;
+    --line:#D5DCE2;
+    --s1:#20714F; --s2:#B07514; --s3:#A5342A;
+    --s1-bg:#E4F0E9; --s2-bg:#F6ECD9; --s3-bg:#F6E5E3;
+    --radius:14px;
+    --font-display:"IBM Plex Serif",Georgia,serif;
+    --font-body:"IBM Plex Sans",-apple-system,sans-serif;
+    --font-mono:"IBM Plex Mono","SF Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:16px}
+  body{background:var(--bg);color:var(--ink);font-family:var(--font-body);line-height:1.55}
+  main{max-width:1120px;margin:0 auto;padding:0 16px 64px}
+
+  .appnav{display:flex;flex-wrap:wrap;gap:6px;padding:14px 0 0}
+  .appnav a{
+    font-family:var(--font-mono);font-size:13px;letter-spacing:0.04em;
+    padding:9px 14px;border-radius:8px;text-decoration:none;
+    color:var(--ink-soft);border:1px solid transparent;min-height:40px;display:flex;align-items:center;
+  }
+  .appnav a:hover{background:var(--surface)}
+  .appnav a[aria-current="page"]{background:var(--accent);color:#fff}
+  .appnav a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  header.site{padding:18px 0 20px}
+  .brand{font-family:var(--font-display);font-weight:600;font-size:28px;letter-spacing:-0.01em}
+  .brand .amp{color:var(--accent)}
+  .tagline{font-size:15px;color:var(--ink-soft);max-width:62ch;margin-top:4px}
+
+  .layout{display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:start}
+  @media (max-width:860px){.layout{grid-template-columns:1fr}}
+
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .panel + .panel{margin-top:16px}
+  .panel h2{
+    font-family:var(--font-mono);font-size:13px;font-weight:500;letter-spacing:0.09em;
+    text-transform:uppercase;color:var(--ink-soft);margin-bottom:14px;
+  }
+  .panel h3{font-family:var(--font-body);font-size:16px;font-weight:600;margin-bottom:8px}
+
+  .field{margin-bottom:18px}
+  .field:last-child{margin-bottom:0}
+  .field label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px;margin-bottom:6px}
+  .field .val{font-family:var(--font-mono);font-size:14px;color:var(--accent);font-weight:500}
+  .field .desc{font-size:13px;color:var(--ink-soft);margin-top:5px;line-height:1.45}
+  input[type=range]{width:100%;height:32px;accent-color:var(--accent);cursor:pointer}
+  input[type=range]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  select{
+    width:100%;font-family:var(--font-body);font-size:15px;padding:10px 12px;
+    border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);min-height:44px;
+  }
+  select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  .weights{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+  .wbox{text-align:center;padding:8px 4px;border:1px solid var(--line);border-radius:8px}
+  .wbox .wl{font-size:12.5px;color:var(--ink-soft);display:block}
+  .wbox .wv{font-family:var(--font-mono);font-size:16px;font-weight:500}
+  .warn{font-size:13px;color:var(--s3);margin-top:6px}
+
+  .btn{
+    font-family:var(--font-body);font-size:15px;font-weight:500;padding:12px 16px;border-radius:10px;
+    border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;min-height:44px;width:100%;
+  }
+  .btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  /* headline result */
+  .headline{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:24px;margin-bottom:16px;
+  }
+  .headline .hl-label{font-family:var(--font-mono);font-size:12px;letter-spacing:0.09em;text-transform:uppercase;color:var(--ink-soft)}
+  .hl-figure{font-family:var(--font-display);font-size:clamp(34px,7vw,52px);font-weight:600;line-height:1.05;margin:6px 0 2px}
+  .hl-unit{font-size:17px;color:var(--ink-soft);font-family:var(--font-body);font-weight:400}
+  .hl-sub{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+  .stat{min-width:120px}
+  .stat .sl{font-size:13px;color:var(--ink-soft);display:block}
+  .stat .sv{font-family:var(--font-mono);font-size:18px;font-weight:500}
+  .up{color:var(--s3)} .down{color:var(--s1)}
+
+  /* stage bar */
+  .stagebar{display:flex;height:34px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin-bottom:10px}
+  .stagebar span{display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:13px;font-weight:500;color:#fff;min-width:0;overflow:hidden}
+  .seg1{background:var(--s1)} .seg2{background:var(--s2)} .seg3{background:var(--s3)}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13.5px;color:var(--ink-soft)}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:baseline}
+
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th,td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-family:var(--font-mono);font-size:11.5px;letter-spacing:0.05em;text-transform:uppercase;color:var(--ink-soft);font-weight:500}
+  tbody td{font-family:var(--font-mono);font-size:14px}
+  tbody td:first-child{font-family:var(--font-body);font-size:15px}
+  tfoot td{font-weight:600;font-family:var(--font-mono);border-bottom:none;padding-top:12px}
+  tfoot td:first-child{font-family:var(--font-body)}
+  .tag{font-family:var(--font-mono);font-size:11px;padding:3px 8px;border-radius:5px}
+  .tag1{background:var(--s1-bg);color:var(--s1)} .tag2{background:var(--s2-bg);color:var(--s2)} .tag3{background:var(--s3-bg);color:var(--s3)}
+  .scroll{overflow-x:auto}
+
+  /* non-linearity */
+  .nonlin{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:560px){.nonlin{grid-template-columns:1fr}}
+  .nl-box{background:var(--bg);border-radius:10px;padding:14px 16px}
+  .nl-box .nl-l{font-size:13.5px;color:var(--ink-soft);display:block;min-height:38px}
+  .nl-box .nl-v{font-family:var(--font-mono);font-size:22px;font-weight:500;margin-top:4px}
+  .nl-gap{margin-top:12px;font-size:14.5px;line-height:1.6}
+  .nl-gap strong{color:var(--accent)}
+
+  /* memo — signature */
+  .memo{
+    background:#16232E;color:#E8EDF1;border-radius:var(--radius);padding:26px 28px;
+  }
+  .memo h2{
+    font-family:var(--font-mono);font-size:13px;font-weight:500;letter-spacing:0.09em;
+    text-transform:uppercase;color:#A8BAC7;margin-bottom:6px;
+  }
+  .memo .memo-date{font-family:var(--font-mono);font-size:12px;color:#93A7B5;margin-bottom:16px}
+  .memo p{font-size:16px;line-height:1.7;margin-bottom:12px;max-width:68ch}
+  .memo p:last-child{margin-bottom:0}
+  .memo strong{color:#7FD4B4;font-weight:600}
+  .memo .memo-rec{border-top:1px solid #2E4150;padding-top:14px;margin-top:16px}
+
+  .method{font-size:13.5px;color:var(--ink-soft);line-height:1.6}
+  .method code{font-family:var(--font-mono);font-size:13px;background:var(--bg);padding:2px 6px;border-radius:4px}
+  .method p + p{margin-top:8px}
+
+  footer.site{margin-top:32px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-soft)}
+  @media (prefers-reduced-motion:no-preference){
+    .hl-figure{transition:color .2s ease}
+  }
+</style>
+</head>
+<body>
+<main>
+  <nav class="appnav" aria-label="Modules">
+    <a href="index.html">Deck</a>
+    <a href="simulator.html" aria-current="page">Simulator</a>
+    <a href="diagnostics.html">Diagnostics</a>
+  </nav>
+
+  <header class="site">
+    <h1 class="brand">ECL<span class="amp"> /</span> Simulator</h1>
+    <p class="tagline">Move the macro assumptions and the SICR threshold, and watch staging, provisions, and the P&amp;L charge respond — the way they do in a real quarterly close.</p>
+  </header>
+
+  <div class="layout">
+    <!-- ============ CONTROLS ============ -->
+    <div>
+      <section class="panel">
+        <h2>Macro scenario set</h2>
+
+        <div class="field">
+          <label for="sevSlider">Downside GDP shock
+            <span class="val" id="sevVal">−3.5 ppt</span></label>
+          <input type="range" id="sevSlider" min="0.5" max="8" step="0.5" value="3.5" />
+          <p class="desc">Deviation from base-case GDP growth in the downside scenario.</p>
+        </div>
+
+        <div class="field">
+          <label for="wDown">Downside weight <span class="val" id="wDownVal">30%</span></label>
+          <input type="range" id="wDown" min="0" max="80" step="5" value="30" />
+        </div>
+        <div class="field">
+          <label for="wUp">Upside weight <span class="val" id="wUpVal">20%</span></label>
+          <input type="range" id="wUp" min="0" max="60" step="5" value="20" />
+        </div>
+
+        <div class="weights">
+          <div class="wbox"><span class="wl">Base</span><span class="wv" id="wBaseVal">50%</span></div>
+          <div class="wbox"><span class="wl">Down</span><span class="wv" id="wDownBox">30%</span></div>
+          <div class="wbox"><span class="wl">Up</span><span class="wv" id="wUpBox">20%</span></div>
+        </div>
+        <p class="warn" id="wWarn" hidden>Downside + upside exceed 100%. Base weight floored at 0%.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Staging policy</h2>
+        <div class="field">
+          <label for="sicrSlider">SICR quantitative trigger
+            <span class="val" id="sicrVal">2.0×</span></label>
+          <input type="range" id="sicrSlider" min="1.2" max="4" step="0.1" value="2" />
+          <p class="desc">Lifetime PD deterioration multiple versus origination that moves an exposure to Stage&nbsp;2. Lower threshold = more Stage&nbsp;2 = higher provision.</p>
+        </div>
+        <div class="field">
+          <label for="backstop">30 DPD backstop</label>
+          <select id="backstop">
+            <option value="1">Applied — presumption not rebutted</option>
+            <option value="0">Rebutted for revolving products</option>
+          </select>
+          <p class="desc">The IFRS 9 rebuttable presumption that 30 days past due indicates SICR.</p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Overlay</h2>
+        <div class="field">
+          <label for="overlay">Management overlay <span class="val" id="overlayVal">0%</span></label>
+          <input type="range" id="overlay" min="0" max="30" step="1" value="0" />
+          <p class="desc">Post-model adjustment as a percentage of modelled ECL, for risks the models cannot yet capture.</p>
+        </div>
+        <button class="btn" id="btnReset">Reset to approved base case</button>
+      </section>
+    </div>
+
+    <!-- ============ RESULTS ============ -->
+    <div>
+      <section class="headline" aria-live="polite">
+        <span class="hl-label">Total ECL allowance</span>
+        <p class="hl-figure" id="eclTotal">— <span class="hl-unit">THB m</span></p>
+        <div class="hl-sub">
+          <div class="stat"><span class="sl">Coverage on gross</span><span class="sv" id="covBps">—</span></div>
+          <div class="stat"><span class="sl">P&amp;L charge vs base case</span><span class="sv" id="plDelta">—</span></div>
+          <div class="stat"><span class="sl">Stage 2 exposure</span><span class="sv" id="s2Share">—</span></div>
+          <div class="stat"><span class="sl">Overlay included</span><span class="sv" id="overlayAmt">—</span></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Staging composition — probability-weighted</h2>
+        <div class="stagebar" id="stageBar" role="img" aria-label="Exposure split across stages" ></div>
+        <div class="legend">
+          <span><i style="background:var(--s1)"></i>Stage 1 — 12-month ECL</span>
+          <span><i style="background:var(--s2)"></i>Stage 2 — lifetime ECL</span>
+          <span><i style="background:var(--s3)"></i>Stage 3 — credit-impaired</span>
+        </div>
+        <div class="scroll" style="margin-top:16px">
+          <table>
+            <caption class="sr-only" style="position:absolute;left:-9999px">ECL by stage</caption>
+            <thead><tr><th scope="col">Stage</th><th scope="col">EAD (THB m)</th><th scope="col">ECL (THB m)</th><th scope="col">Coverage</th><th scope="col">Share of ECL</th></tr></thead>
+            <tbody id="stageRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Segment diagnostics</h2>
+        <div class="scroll">
+          <table>
+            <thead><tr><th scope="col">Segment</th><th scope="col">EAD</th><th scope="col">Stage 2 %</th><th scope="col">ECL</th><th scope="col">Coverage</th><th scope="col">Δ vs base</th></tr></thead>
+            <tbody id="segRows"></tbody>
+            <tfoot id="segFoot"></tfoot>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Why one scenario is not enough</h2>
+        <div class="nonlin">
+          <div class="nl-box">
+            <span class="nl-l">Probability-weighted ECL — the IFRS 9 answer</span>
+            <span class="nl-v" id="nlWeighted">—</span>
+          </div>
+          <div class="nl-box">
+            <span class="nl-l">ECL computed on the weighted-average scenario</span>
+            <span class="nl-v" id="nlSingle">—</span>
+          </div>
+        </div>
+        <p class="nl-gap" id="nlGap"></p>
+      </section>
+
+      <section class="panel">
+        <h2>Sensitivity — what moves the number</h2>
+        <div class="scroll">
+          <table>
+            <thead><tr><th scope="col">Assumption shifted</th><th scope="col">ECL (THB m)</th><th scope="col">Δ THB m</th><th scope="col">Δ %</th></tr></thead>
+            <tbody id="sensRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="memo" aria-live="polite">
+        <h2>Note to the executive committee</h2>
+        <p class="memo-date" id="memoDate"></p>
+        <div id="memoBody"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Methodology &amp; limitations</h2>
+        <div class="method">
+          <p>Macro conditioning applies a convex PD multiplier <code>m = exp(β × −ΔGDP)</code> per segment, so downside conditions raise ECL more than equivalent upside conditions reduce it. This convexity is what produces the gap in the panel above; it is not applied as a separate adjustment.</p>
+          <p>Because the SICR trigger is defined as a <em>relative</em> PD deterioration, a uniform PD multiplier shifts the deterioration distribution by <code>ln(m)</code>. Stage 2 migration therefore responds to macro conditions through the same mechanism as PD, with no additional assumption. A pass-through factor of 0.5 is applied, on the basis that the origination benchmark itself embeds cycle expectations, so the ratio does not move one-for-one with the current PD. Deterioration ratios are assumed lognormal per segment, calibrated to the stated base-case Stage 2 share at a 2.0× trigger.</p>
+          <p>Stage 3 formation scales at 35% of the PD multiplier's excess over 1.0, and Stage 3 LGD at 15%, reflecting collateral value deterioration in a downturn. Lifetime PD is applied as a segment-specific multiple of the 12-month PD rather than a full term structure.</p>
+          <p><strong>Limitations:</strong> single-factor macro conditioning (GDP only, no unemployment or property price channel); no explicit discounting at EIR; no behavioural life modelling for revolving exposures; portfolio figures are illustrative and do not represent any institution.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer class="site">
+    <p>Companion to the ECL flashcard deck. Built from 6 years in credit risk policy and 4 years in credit portfolio management.</p>
+  </footer>
+</main>
+
+<script>
+// ---------- illustrative portfolio ----------
+// ltMult: lifetime PD as a multiple of 12-month PD (tenor-driven)
+// beta:   sensitivity of PD to a 1 ppt GDP deviation
+// sigma:  dispersion of PD-deterioration ratios across the performing book
+// s2Base: base-case Stage 2 share at a 2.0x trigger (used to calibrate mu)
+// watch:  qualitative + 30 DPD backstop floor on Stage 2
+const SEGMENTS = [
+  {key:"mtg",  name:"Mortgage",       ead:42000, lgd:0.25, pd12:0.009, ltMult:6.0, s3:0.021, beta:0.12, sigma:0.55, s2Base:0.085, watch:0.014},
+  {key:"hp",   name:"Auto hire-purchase", ead:28000, lgd:0.45, pd12:0.024, ltMult:3.0, s3:0.032, beta:0.15, sigma:0.50, s2Base:0.098, watch:0.022},
+  {key:"sme",  name:"SME lending",    ead:19000, lgd:0.40, pd12:0.038, ltMult:2.6, s3:0.055, beta:0.20, sigma:0.62, s2Base:0.135, watch:0.030},
+  {key:"pl",   name:"Personal loan",  ead:12000, lgd:0.75, pd12:0.055, ltMult:2.4, s3:0.048, beta:0.17, sigma:0.58, s2Base:0.120, watch:0.034},
+  {key:"card", name:"Credit card",    ead: 9000, lgd:0.80, pd12:0.062, ltMult:2.6, s3:0.045, beta:0.16, sigma:0.60, s2Base:0.128, watch:0.040},
+];
+const GROSS = SEGMENTS.reduce((a,s)=>a+s.ead,0);
+const UPSIDE_GDP = 1.5;           // upside deviation, ppt
+const SICR_PASSTHROUGH = 0.5;     // share of the PD multiplier that reaches the origination-relative ratio
+const BASE_CASE = {sev:3.5, wDown:30, wUp:20, sicr:2.0, backstop:1, overlay:0};
+
+// ---------- normal CDF ----------
+function erf(x){
+  const s = x<0?-1:1; x=Math.abs(x);
+  const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+  const t=1/(1+p*x);
+  const y=1-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-x*x);
+  return s*y;
+}
+const Phi = z => 0.5*(1+erf(z/Math.SQRT2));
+
+// calibrate mu so that base-case trigger 2.0x reproduces the stated Stage 2 share
+SEGMENTS.forEach(s=>{
+  // 1 - Phi((ln2 - mu)/sigma) = s2Base  =>  mu = ln2 - sigma * Phi^-1(1 - s2Base)
+  s.mu = Math.log(2.0) - s.sigma * invPhi(1 - s.s2Base);
+});
+function invPhi(p){ // Acklam-style rational approximation, adequate for this range
+  const a=[-39.6968302866538,220.946098424521,-275.928510446969,138.357751867269,-30.6647980661472,2.50662827745924];
+  const b=[-54.4760987982241,161.585836858041,-155.698979859887,66.8013118877197,-13.2806815528857];
+  const c=[-0.00778489400243029,-0.322396458041136,-2.40075827716184,-2.54973253934373,4.37466414146497,2.93816398269878];
+  const d=[0.00778469570904146,0.32246712907004,2.445134137143,3.75440866190742];
+  const pl=0.02425;
+  let q,r;
+  if(p<pl){ q=Math.sqrt(-2*Math.log(p));
+    return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  if(p>1-pl){ q=Math.sqrt(-2*Math.log(1-p));
+    return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  q=p-0.5; r=q*q;
+  return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+}
+
+// ---------- ECL engine ----------
+// One scenario, one segment.
+function segECL(s, gdpDelta, sicr, backstop, lgdShift){
+  const m = Math.exp(s.beta * (-gdpDelta));            // convex PD multiplier
+  const lgd = Math.min(s.lgd + (lgdShift||0), 0.95);
+  const s3Share = Math.min(s.s3 * (1 + 0.35*(m-1)), 0.35);
+  const lgd3 = Math.min(lgd * (1 + 0.15*(m-1)), 0.95);
+  const performing = s.ead * (1 - s3Share);
+
+  // deterioration ratio shifts with the PD multiplier, damped by the pass-through factor
+  const quant = 1 - Phi((Math.log(sicr) - (s.mu + SICR_PASSTHROUGH*Math.log(m))) / s.sigma);
+  const floor = backstop ? s.watch : s.watch*0.45;
+  const p2 = Math.min(Math.max(quant, floor), 0.92);
+
+  const ead2 = performing * p2;
+  const ead1 = performing - ead2;
+  const ead3 = s.ead - performing;
+
+  const pd12 = Math.min(s.pd12 * m, 0.95);
+  const pdLt = Math.min(pd12 * s.ltMult, 0.95);
+
+  const ecl1 = ead1 * pd12 * lgd;
+  const ecl2 = ead2 * pdLt * lgd;
+  const ecl3 = ead3 * lgd3;
+
+  return {ead1,ead2,ead3,ecl1,ecl2,ecl3,p2,ecl:ecl1+ecl2+ecl3};
+}
+
+function runScenario(gdpDelta, sicr, backstop, lgdShift){
+  const segs = SEGMENTS.map(s=>({seg:s, ...segECL(s,gdpDelta,sicr,backstop,lgdShift)}));
+  const tot = segs.reduce((a,x)=>({
+    ead1:a.ead1+x.ead1, ead2:a.ead2+x.ead2, ead3:a.ead3+x.ead3,
+    ecl1:a.ecl1+x.ecl1, ecl2:a.ecl2+x.ecl2, ecl3:a.ecl3+x.ecl3, ecl:a.ecl+x.ecl
+  }),{ead1:0,ead2:0,ead3:0,ecl1:0,ecl2:0,ecl3:0,ecl:0});
+  return {segs, ...tot};
+}
+
+// full probability-weighted run
+function runWeighted(cfg){
+  const wDown=cfg.wDown/100, wUp=cfg.wUp/100, wBase=Math.max(0,1-wDown-wUp);
+  const scen = [
+    {w:wBase, d:0},
+    {w:wDown, d:-cfg.sev},
+    {w:wUp,   d:UPSIDE_GDP}
+  ];
+  const runs = scen.map(sc=>({w:sc.w, d:sc.d, r:runScenario(sc.d, cfg.sicr, cfg.backstop, cfg.lgdShift)}));
+  const blend = (f)=> runs.reduce((a,x)=>a + x.w * f(x.r), 0);
+
+  const modelled = blend(r=>r.ecl);
+  const overlayAmt = modelled * cfg.overlay/100;
+
+  const segs = SEGMENTS.map((s,i)=>{
+    const ecl = runs.reduce((a,x)=>a + x.w * x.r.segs[i].ecl, 0);
+    const p2  = runs.reduce((a,x)=>a + x.w * x.r.segs[i].p2, 0);
+    return {seg:s, ecl: ecl*(1+cfg.overlay/100), p2};
+  });
+
+  // ECL computed on the single weighted-average scenario (for the non-linearity panel)
+  const avgD = runs.reduce((a,x)=>a + x.w * x.d, 0);
+  const single = runScenario(avgD, cfg.sicr, cfg.backstop, cfg.lgdShift).ecl;
+
+  return {
+    total: modelled + overlayAmt,
+    modelled, overlayAmt, single, avgD, wBase:wBase*100,
+    ead1:blend(r=>r.ead1), ead2:blend(r=>r.ead2), ead3:blend(r=>r.ead3),
+    ecl1:blend(r=>r.ecl1)*(1+cfg.overlay/100),
+    ecl2:blend(r=>r.ecl2)*(1+cfg.overlay/100),
+    ecl3:blend(r=>r.ecl3)*(1+cfg.overlay/100),
+    segs
+  };
+}
+
+// ---------- formatting ----------
+const fmt = (n,d=0)=> n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct = (n,d=1)=> (n*100).toFixed(d)+"%";
+const bps = n => Math.round(n*10000)+" bps";
+const signed = (n,d=0)=> (n>=0?"+":"−")+fmt(Math.abs(n),d);
+
+// ---------- state ----------
+const el = id => document.getElementById(id);
+function readCfg(){
+  return {
+    sev:+el("sevSlider").value, wDown:+el("wDown").value, wUp:+el("wUp").value,
+    sicr:+el("sicrSlider").value, backstop:+el("backstop").value, overlay:+el("overlay").value
+  };
+}
+const BASE_RUN = runWeighted(BASE_CASE);
+
+function render(){
+  const cfg = readCfg();
+  const wSum = cfg.wDown + cfg.wUp;
+  el("wWarn").hidden = wSum <= 100;
+  const r = runWeighted(cfg);
+
+  // control labels
+  el("sevVal").textContent = "−"+cfg.sev.toFixed(1)+" ppt";
+  el("wDownVal").textContent = cfg.wDown+"%";
+  el("wUpVal").textContent = cfg.wUp+"%";
+  el("sicrVal").textContent = cfg.sicr.toFixed(1)+"×";
+  el("overlayVal").textContent = cfg.overlay+"%";
+  el("wBaseVal").textContent = Math.round(r.wBase)+"%";
+  el("wDownBox").textContent = cfg.wDown+"%";
+  el("wUpBox").textContent = cfg.wUp+"%";
+
+  // headline
+  el("eclTotal").innerHTML = fmt(r.total) + ' <span class="hl-unit">THB m</span>';
+  el("covBps").textContent = bps(r.total/GROSS);
+  const d = r.total - BASE_RUN.total;
+  const plEl = el("plDelta");
+  plEl.textContent = signed(d) + " m";
+  plEl.className = "sv " + (d>0.5 ? "up" : d<-0.5 ? "down" : "");
+  el("s2Share").textContent = pct(r.ead2/GROSS);
+  el("overlayAmt").textContent = r.overlayAmt>0 ? fmt(r.overlayAmt)+" m" : "none";
+
+  // stage bar
+  const parts = [["seg1",r.ead1,"1"],["seg2",r.ead2,"2"],["seg3",r.ead3,"3"]];
+  el("stageBar").innerHTML = parts.map(([c,v,l])=>{
+    const w = v/GROSS*100;
+    return `<span class="${c}" style="width:${w}%">${w>7?"S"+l+" "+w.toFixed(1)+"%":""}</span>`;
+  }).join("");
+
+  // stage table
+  const rows = [
+    ["Stage 1", r.ead1, r.ecl1, "tag1"],
+    ["Stage 2", r.ead2, r.ecl2, "tag2"],
+    ["Stage 3", r.ead3, r.ecl3, "tag3"],
+  ];
+  el("stageRows").innerHTML = rows.map(([n,ead,ecl,t])=>`
+    <tr><td><span class="tag ${t}">${n}</span></td>
+    <td>${fmt(ead)}</td><td>${fmt(ecl)}</td>
+    <td>${pct(ecl/ead,2)}</td><td>${pct(ecl/r.total,1)}</td></tr>`).join("");
+
+  // segment table
+  el("segRows").innerHTML = r.segs.map((x,i)=>{
+    const base = BASE_RUN.segs[i].ecl;
+    const dd = x.ecl - base;
+    return `<tr><td>${x.seg.name}</td><td>${fmt(x.seg.ead)}</td>
+      <td>${pct(x.p2,1)}</td><td>${fmt(x.ecl)}</td><td>${pct(x.ecl/x.seg.ead,2)}</td>
+      <td class="${dd>0.5?"up":dd<-0.5?"down":""}">${signed(dd)}</td></tr>`;
+  }).join("");
+  el("segFoot").innerHTML = `<tr><td>Total</td><td>${fmt(GROSS)}</td><td>${pct(r.ead2/GROSS,1)}</td>
+    <td>${fmt(r.total)}</td><td>${pct(r.total/GROSS,2)}</td>
+    <td class="${d>0.5?"up":d<-0.5?"down":""}">${signed(d)}</td></tr>`;
+
+  // non-linearity
+  el("nlWeighted").textContent = fmt(r.modelled)+" m";
+  el("nlSingle").textContent = fmt(r.single)+" m";
+  const gap = r.modelled - r.single;
+  el("nlGap").innerHTML = gap > 1
+    ? `Running a single scenario at the weighted-average GDP path would understate the allowance by
+       <strong>${fmt(gap)} THB m (${pct(gap/r.single,1)})</strong>. Losses respond convexly to the economy,
+       so the average of the scenarios is not the scenario of the average — which is exactly why IFRS 9
+       requires probability weighting rather than a single best estimate.`
+    : `With the current weights the two approaches nearly coincide, because the scenario set carries almost
+       no downside mass. Increase the downside weight or severity to see the convexity emerge.`;
+
+  // sensitivity
+  const variants = [
+    ["Downside weight +10 ppt", {...cfg, wDown:Math.min(cfg.wDown+10,100)}],
+    ["Downside GDP shock +1 ppt", {...cfg, sev:cfg.sev+1}],
+    ["SICR trigger tightened to 1.5×", {...cfg, sicr:1.5}],
+    ["SICR trigger loosened to 3.0×", {...cfg, sicr:3.0}],
+    ["LGD +5 ppt across the book", {...cfg, lgdShift:0.05}],
+  ];
+  el("sensRows").innerHTML = variants.map(([label,c])=>{
+    const v = runWeighted(c).total;
+    const dv = v - r.total;
+    return `<tr><td>${label}</td><td>${fmt(v)}</td>
+      <td class="${dv>0.5?"up":dv<-0.5?"down":""}">${signed(dv)}</td>
+      <td class="${dv>0.5?"up":dv<-0.5?"down":""}">${signed(dv/r.total*100,1)}%</td></tr>`;
+  }).join("");
+
+  renderMemo(cfg, r, d);
+}
+
+// ---------- the boardroom translator ----------
+function renderMemo(cfg, r, d){
+  el("memoDate").textContent = "Prepared for quarterly close · scenario weights "
+    + Math.round(r.wBase) + "/" + cfg.wDown + "/" + cfg.wUp + " base/down/up";
+
+  const dir = d > 0 ? "increases" : d < 0 ? "releases" : "is unchanged";
+  const mag = Math.abs(d);
+  const relSize = Math.abs(d) / BASE_RUN.total;
+
+  // biggest contributing segment
+  const bySeg = r.segs.map((x,i)=>({name:x.seg.name, dd:x.ecl - BASE_RUN.segs[i].ecl}))
+                      .sort((a,b)=>Math.abs(b.dd)-Math.abs(a.dd));
+  const lead = bySeg[0];
+
+  // dominant driver: staging migration vs macro on parameters
+  const stagingOnly = runWeighted({...BASE_CASE, sicr:cfg.sicr, backstop:cfg.backstop}).total - BASE_RUN.total;
+  const macroOnly = runWeighted({...BASE_CASE, sev:cfg.sev, wDown:cfg.wDown, wUp:cfg.wUp}).total - BASE_RUN.total;
+  let driver;
+  if(Math.abs(stagingOnly) < 1 && Math.abs(macroOnly) < 1) driver = null;
+  else if(Math.abs(stagingOnly) > Math.abs(macroOnly))
+    driver = `staging policy — the ${cfg.sicr.toFixed(1)}× SICR trigger moves <strong>${fmt(Math.abs(stagingOnly))} THB m</strong> on its own, by shifting exposure between the 12-month and lifetime measurement bases`;
+  else
+    driver = `the macro scenario set — severity and weighting together account for <strong>${fmt(Math.abs(macroOnly))} THB m</strong>, flowing through PD, Stage 3 formation and collateral values`;
+
+  let p1;
+  if(mag < 1){
+    p1 = `The allowance stands at <strong>${fmt(r.total)} THB m</strong>, or ${bps(r.total/GROSS)} of gross exposure, in line with the approved base case. No charge to the P&amp;L arises from assumption changes this period.`;
+  } else {
+    p1 = `The allowance ${dir} to <strong>${fmt(r.total)} THB m</strong>, or ${bps(r.total/GROSS)} of gross exposure.
+      Against the approved base case this is a <strong>${signed(d)} THB m</strong> movement — a ${pct(relSize,1)} change in the provision stock,
+      which passes through the income statement as ${d>0?"an impairment charge":"a release"} this period.`;
+  }
+
+  const p2 = driver
+    ? `The movement is driven principally by ${driver}. At segment level, <strong>${lead.name}</strong> contributes the largest single share at ${signed(lead.dd)} THB m, reflecting its combination of exposure size, loss severity and cyclical sensitivity.`
+    : `Assumptions are unchanged from the approved base case, so the composition of the allowance reflects underlying portfolio movement only.`;
+
+  const s2pct = r.ead2/GROSS;
+  const p3 = `Stage 2 now represents <strong>${pct(s2pct)}</strong> of gross exposure while carrying ${pct(r.ecl2/r.total)} of the total allowance — the clearest illustration of the lifetime-measurement cliff. Stage 3 coverage sits at ${pct(r.ecl3/r.ead3,1)}.`;
+
+  // recommendation logic
+  let rec;
+  if(cfg.overlay > 12)
+    rec = `The overlay now stands at ${cfg.overlay}% of modelled ECL (${fmt(r.overlayAmt)} THB m). At this level it should carry a documented quantification basis and an explicit release trigger, since auditors will treat a persistent overlay of this size as evidence the models require recalibration rather than adjustment.`;
+  else if(cfg.sicr > 2.6)
+    rec = `The SICR trigger at ${cfg.sicr.toFixed(1)}× is loose relative to common practice. It suppresses Stage 2 migration and therefore the allowance, and would need strong empirical support on transition rates before an auditor accepts it.`;
+  else if(s2pct > 0.16)
+    rec = `Stage 2 above 16% of the book warrants a review of collections capacity ahead of the next close: the exposure has migrated but not yet defaulted, so cure outcomes over the next two quarters will determine whether this becomes a Stage 3 formation problem.`;
+  else if(d > BASE_RUN.total*0.15)
+    rec = `A movement of this size should be presented to the committee alongside the sensitivity table rather than as a single figure, so the decision to be taken is about the assumptions rather than about the output.`;
+  else
+    rec = `No policy action is recommended this period. Continued monitoring of roll rates and vintage performance remains the earliest available signal of deterioration ahead of the next scenario refresh.`;
+
+  el("memoBody").innerHTML = `<p>${p1}</p><p>${p2}</p><p>${p3}</p>
+    <div class="memo-rec"><p>${rec}</p></div>`;
+}
+
+["sevSlider","wDown","wUp","sicrSlider","backstop","overlay"].forEach(id=>{
+  el(id).addEventListener("input", render);
+  el(id).addEventListener("change", render);
+});
+el("btnReset").addEventListener("click",()=>{
+  el("sevSlider").value=BASE_CASE.sev; el("wDown").value=BASE_CASE.wDown; el("wUp").value=BASE_CASE.wUp;
+  el("sicrSlider").value=BASE_CASE.sicr; el("backstop").value=BASE_CASE.backstop; el("overlay").value=BASE_CASE.overlay;
+  render();
+});
+render();
+</script>
+</body>
+</html>
